@@ -1,0 +1,632 @@
+Aqui está a calculadora 3D otimizada para ocupar toda a tela do celular, sem bordas ou espaços extras:
+
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Calculadora 3D FullScreen</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at 20% 30%, #0a0a1a, #000000);
+            font-family: 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none; /* Impede scroll/zoom e maximiza a área da calculadora */
+        }
+
+        /* Container ocupa 100% da viewport sem nenhum padding */
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        /* Calculadora ocupa 100% da tela - SEM BORDAS, SEM ESPAÇOS */
+        .calculator {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(8, 12, 25, 0.95), rgba(2, 5, 15, 0.98));
+            backdrop-filter: blur(20px);
+            transform: rotateX(8deg) rotateY(-5deg);
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.05s linear;
+            border-radius: 0; /* Sem cantos arredondados - borda total */
+            padding: 0;
+        }
+
+        /* Área do relógio - integrada ao topo sem margens */
+        .clock-area {
+            padding: 20px 24px 12px 24px;
+            background: transparent;
+            border-bottom: 1px solid rgba(0, 255, 200, 0.2);
+        }
+
+        .clock {
+            color: #00ffcc;
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-shadow: 0 0 12px #00ffcc, 0 0 20px #00aaff;
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px 16px;
+            border-radius: 60px;
+            backdrop-filter: blur(8px);
+            width: 100%;
+        }
+
+        /* Display ocupa espaço considerável */
+        .display-area {
+            padding: 20px 24px;
+            background: transparent;
+        }
+
+        .display {
+            background: #03060e;
+            color: #00ffaa;
+            font-size: 3.8rem;
+            font-weight: bold;
+            padding: 28px 24px;
+            border-radius: 32px;
+            text-align: right;
+            font-family: 'Courier New', 'Fira Code', monospace;
+            box-shadow: inset 0 0 25px #00ff8844, 0 10px 30px rgba(0, 0, 0, 0.6);
+            letter-spacing: 2px;
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            border: 1px solid rgba(0, 255, 170, 0.4);
+            backdrop-filter: blur(4px);
+            transition: all 0.1s ease;
+        }
+
+        /* Grade de botões - preenche todo espaço restante */
+        .buttons-wrapper {
+            flex: 1;
+            padding: 20px 24px 28px 24px;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .buttons {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            height: 100%;
+        }
+
+        button {
+            font-size: 2.2rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 28px;
+            background: linear-gradient(145deg, #f0f4ff, #e2e8f5);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            transition: all 0.06s linear;
+            cursor: pointer;
+            touch-action: manipulation;
+            color: #111;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.94);
+            box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(145deg, #d0d5e8, #c0c5da);
+        }
+
+        /* Botões de operador com cor vibrante */
+        .operator-btn {
+            background: linear-gradient(145deg, #ff9a3c, #ff6b1a);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* Botão igual com destaque neon */
+        .equal-btn {
+            background: linear-gradient(145deg, #00e6b8, #00b386);
+            color: white;
+            font-size: 2.4rem;
+            box-shadow: 0 0 18px #00ffaa80;
+        }
+
+        .clear {
+            grid-column: span 4;
+            background: linear-gradient(145deg, #ff3b3b, #cc1f1f);
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .clear:active {
+            background: linear-gradient(145deg, #cc1f1f, #a01515);
+        }
+
+        /* Responsividade para garantir que em qualquer tela os botões sejam grandes e ocupem espaço */
+        @media (max-width: 600px) {
+            .clock {
+                font-size: 1.6rem;
+                padding: 8px 12px;
+            }
+            .display {
+                font-size: 2.6rem;
+                padding: 20px 18px;
+                min-height: 110px;
+            }
+            button {
+                font-size: 1.8rem;
+                border-radius: 22px;
+            }
+            .buttons {
+                gap: 12px;
+            }
+            .buttons-wrapper {
+                padding: 16px 20px 24px 20px;
+            }
+            .clock-area {
+                padding: 16px 20px 8px 20px;
+            }
+            .display-area {
+                padding: 16px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .display {
+                font-size: 2.2rem;
+                padding: 16px 16px;
+                min-height: 95px;
+            }
+            button {
+                font-size: 1.6rem;
+                border-radius: 20px;
+            }
+            .buttons {
+                gap: 10px;
+            }
+            .clock {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .clock-area {
+                padding: 12px 20px 6px 20px;
+            }
+            .display-area {
+                padding: 12px 20px;
+            }
+            .display {
+                padding: 12px 16px;
+                min-height: 80px;
+                font-size: 2rem;
+            }
+            .buttons-wrapper {
+                padding: 12px 20px 20px 20px;
+            }
+            button {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Remove qualquer borda externa indesejada */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        /* Efeito de brilho no display ao digitar */
+        .display:active {
+            text-shadow: 0 0 8px #00ffaa;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="calculator" id="calculator3d">
+        <div class="clock-area">
+            <div class="clock" id="clock">--:--:--</div>
+        </div>
+        <div class="display-area">
+            <div class="display" id="display">0</div>
+        </div>
+        <div class="buttons-wrapper">
+            <div class="buttons">
+                <button class="num-btn" data-value="7">7</button>
+                <button class="num-btn" data-value="8">8</button>
+                <button class="num-btn" data-value="9">9</button>
+                <button class="operator-btn" data-value="/">÷</button>
+                
+                <button class="num-btn" data-value="4">4</button>
+                <button class="num-btn" data-value="5">5</button>
+                <button class="num-btn" data-value="6">6</button>
+                <button class="operator-btn" data-value="*">×</button>
+                
+                <button class="num-btn" data-value="1">1</button>
+                <button class="num-btn" data-value="2">2</button>
+                <button class="num-btn" data-value="3">3</button>
+                <button class="operator-btn" data-value="-">−</button>
+                
+                <button class="num-btn" data-value="0">0</button>
+                <button class="num-btn" data-value=".">.</button>
+                <button class="equal-btn" id="equalBtn">=</button>
+                <button class="operator-btn" data-value="+">+</button>
+                
+                <button class="clear" id="clearBtn">LIMPAR</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Elementos
+        const displayDiv = document.getElementById('display');
+        const calculatorElement = document.getElementById('calculator3d');
+        
+        // Estado
+        let currentExpression = "0";
+        let lastResult = null;
+        let justCalculated = false;
+        
+        // Atualiza display
+        function updateDisplay(text) {
+            let displayText = (text === undefined || text === null) ? "0" : String(text);
+            if (displayText === "") displayText = "0";
+            
+            // Limita caracteres para evitar quebra visual extrema
+            if (displayText.length > 32) {
+                displayText = displayText.slice(0, 30) + "…";
+            }
+            displayDiv.innerText = displayText;
+        }
+        
+        // Adiciona valor (número, operador ou ponto)
+        function addValue(value) {
+            // Se acabou de calcular e não é operador especial
+            if (justCalculated === true) {
+                // Se clicar em número ou ponto: começa nova expressão
+                if (value !== '+' && value !== '-' && value !== '*' && value !== '/' && value !== '=') {
+                    currentExpression = "";
+                    justCalculated = false;
+                } 
+                // Se clicar operador após resultado: usa último resultado como base
+                else if (value === '+' || value === '-' || value === '*' || value === '/') {
+                    if (lastResult !== null && lastResult !== "Erro" && !isNaN(parseFloat(lastResult))) {
+                        currentExpression = String(lastResult);
+                        justCalculated = false;
+                    } else {
+                        currentExpression = "";
+                        justCalculated = false;
+                    }
+                } else {
+                    justCalculated = false;
+                }
+            }
+            
+            let currentDisplayRaw = displayDiv.innerText;
+            
+            // Se está em erro, recomeça normalmente exceto se for operador (ignora operador pós erro)
+            if (currentDisplayRaw === "Erro") {
+                if (value !== '+' && value !== '-' && value !== '*' && value !== '/' && value !== '=') {
+                    currentExpression = "";
+                    updateDisplay("0");
+                    justCalculated = false;
+                } else {
+                    // se for operador após erro, reseta
+                    currentExpression = "";
+                    updateDisplay("0");
+                    justCalculated = false;
+                    return;
+                }
+            }
+            
+            // Se currentExpression vazia, inicializa
+            if (currentExpression === "" && value !== undefined) {
+                if (value === '-' || value === '+' || value === '*' || value === '/') {
+                    if (value === '-') {
+                        currentExpression = "-";
+                        updateDisplay(currentExpression);
+                    }
+                    return;
+                }
+                currentExpression = value;
+                updateDisplay(currentExpression);
+                return;
+            }
+            
+            // Prevenir múltiplos zeros no início
+            if (currentExpression === "0" && value !== '.' && !isNaN(value) && value !== '') {
+                if (value !== '+' && value !== '-' && value !== '*' && value !== '/') {
+                    currentExpression = value;
+                    updateDisplay(currentExpression);
+                    return;
+                }
+            }
+            
+            // Evitar operadores consecutivos
+            const lastChar = currentExpression.slice(-1);
+            const operators = ['+', '-', '*', '/'];
+            if (operators.includes(lastChar) && operators.includes(value)) {
+                // substitui o último operador
+                currentExpression = currentExpression.slice(0, -1) + value;
+                updateDisplay(currentExpression);
+                return;
+            }
+            
+            // Prevenir ponto decimal duplicado no último número
+            if (value === '.') {
+                let parts = currentExpression.split(/[\+\-\*\/]/);
+                let lastNumber = parts[parts.length - 1];
+                if (lastNumber.includes('.')) {
+                    return;
+                }
+                if (lastNumber === "" || lastNumber === "-") {
+                    currentExpression += "0.";
+                    updateDisplay(currentExpression);
+                    return;
+                }
+            }
+            
+            // Prevenir operador no início (exceto -)
+            if (currentExpression === "" && (value === '*' || value === '/' || value === '+')) {
+                return;
+            }
+            
+            // Adiciona normalmente
+            currentExpression += value;
+            updateDisplay(currentExpression);
+        }
+        
+        // Cálculo seguro
+        function computeResult() {
+            let expr = currentExpression.trim();
+            if (expr === "" || expr === "Erro") {
+                updateDisplay("0");
+                currentExpression = "0";
+                return;
+            }
+            
+            // Remove operador final se existir
+            const lastChar = expr.slice(-1);
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                expr = expr.slice(0, -1);
+            }
+            
+            if (expr === "" || expr === "-") {
+                updateDisplay("0");
+                currentExpression = "0";
+                return;
+            }
+            
+            try {
+                // Avaliação matemática segura
+                let result = Function('"use strict"; return (' + expr + ')')();
+                
+                if (result === undefined || isNaN(result) || !isFinite(result)) {
+                    updateDisplay("Erro");
+                    currentExpression = "";
+                    lastResult = null;
+                    justCalculated = true;
+                    return;
+                }
+                
+                // Arredondamento para evitar decimais excessivos
+                let rounded = parseFloat(result.toFixed(10));
+                let finalResult = String(rounded);
+                if (finalResult.includes('.')) {
+                    finalResult = finalResult.replace(/\.?0+$/, '');
+                }
+                if (finalResult === "") finalResult = "0";
+                
+                updateDisplay(finalResult);
+                lastResult = finalResult;
+                currentExpression = finalResult;
+                justCalculated = true;
+            } catch (e) {
+                updateDisplay("Erro");
+                currentExpression = "";
+                lastResult = null;
+                justCalculated = true;
+            }
+        }
+        
+        // Limpa tudo
+        function clearAll() {
+            currentExpression = "0";
+            updateDisplay("0");
+            lastResult = null;
+            justCalculated = false;
+        }
+        
+        // Eventos dos botões
+        const buttonsContainer = document.querySelector('.buttons');
+        
+        function handleButtonPress(value, isEqual = false, isClear = false) {
+            if (isClear) {
+                clearAll();
+                return;
+            }
+            if (isEqual) {
+                computeResult();
+                return;
+            }
+            addValue(value);
+        }
+        
+        // Clique e toque
+        buttonsContainer.addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            e.preventDefault();
+            
+            if (btn.id === 'clearBtn' || btn.classList.contains('clear')) {
+                handleButtonPress('', false, true);
+                return;
+            }
+            if (btn.id === 'equalBtn' || btn.innerText === '=') {
+                handleButtonPress('', true, false);
+                return;
+            }
+            
+            let rawValue = btn.getAttribute('data-value');
+            if (!rawValue) {
+                let text = btn.innerText.trim();
+                if (text === '×') rawValue = '*';
+                else if (text === '÷') rawValue = '/';
+                else if (text === '−') rawValue = '-';
+                else if (text === '+') rawValue = '+';
+                else if (text === '.') rawValue = '.';
+                else if (!isNaN(parseFloat(text))) rawValue = text;
+                else rawValue = text;
+            }
+            
+            if (rawValue && typeof rawValue === 'string') {
+                handleButtonPress(rawValue, false, false);
+            }
+        });
+        
+        // Feedback tátil adicional
+        buttonsContainer.addEventListener('touchstart', (e) => {
+            const btn = e.target.closest('button');
+            if (btn) {
+                btn.style.transform = 'scale(0.96)';
+                setTimeout(() => {
+                    if (btn) btn.style.transform = '';
+                }, 100);
+            }
+        }, { passive: false });
+        
+        // ========== EFEITO 3D COM TOQUE E MOUSE (ocupando 100% da tela) ==========
+        let isTouching = false;
+        
+        function handleTouchMove(e) {
+            if (!calculatorElement) return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            const x = (touch.clientX / window.innerWidth) - 0.5;
+            const y = (touch.clientY / window.innerHeight) - 0.5;
+            let rotX = y * 14;
+            let rotY = x * 14;
+            rotX = Math.min(Math.max(rotX, -12), 12);
+            rotY = Math.min(Math.max(rotY, -12), 12);
+            calculatorElement.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            isTouching = true;
+        }
+        
+        function handleTouchEnd() {
+            if (!calculatorElement) return;
+            calculatorElement.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1)';
+            calculatorElement.style.transform = `rotateX(8deg) rotateY(-5deg)`;
+            isTouching = false;
+            setTimeout(() => {
+                if (!isTouching && calculatorElement) {
+                    calculatorElement.style.transition = '';
+                }
+            }, 450);
+        }
+        
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
+        window.addEventListener('touchend', handleTouchEnd);
+        window.addEventListener('touchcancel', handleTouchEnd);
+        
+        // Mouse (desktop) - rotação 3D com arrasto
+        let mouseDown = false;
+        function onMouseMove(e) {
+            if (!mouseDown) return;
+            const x = (e.clientX / window.innerWidth) - 0.5;
+            const y = (e.clientY / window.innerHeight) - 0.5;
+            let rotX = y * 12;
+            let rotY = x * 12;
+            rotX = Math.min(Math.max(rotX, -10), 10);
+            rotY = Math.min(Math.max(rotY, -10), 10);
+            calculatorElement.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+        }
+        function onMouseUp() {
+            mouseDown = false;
+            calculatorElement.style.transition = 'transform 0.3s ease-out';
+            calculatorElement.style.transform = `rotateX(8deg) rotateY(-5deg)`;
+            setTimeout(() => { if (calculatorElement) calculatorElement.style.transition = ''; }, 350);
+        }
+        function onMouseDown(e) {
+            mouseDown = true;
+            calculatorElement.style.transition = '';
+            e.preventDefault();
+        }
+        calculatorElement.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        
+        // Relógio em tempo real
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('pt-BR', { hour12: false });
+            const clockElement = document.getElementById('clock');
+            if (clockElement) clockElement.innerText = timeString;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+        
+        // Inicialização
+        currentExpression = "0";
+        updateDisplay("0");
+        justCalculated = false;
+        lastResult = null;
+        
+        // Impede qualquer scroll indesejado em toda a página
+        document.body.addEventListener('touchmove', function(e) {
+            // Permite apenas o movimento dentro da calculadora para o efeito 3D
+            // Mas não impede completamente para não travar o efeito de rotação
+            if (e.target.closest('.calculator')) {
+                // Permite o movimento para o efeito 3D
+                return;
+            }
+            e.preventDefault();
+        }, { passive: false });
+        
+        // Previne zoom com dois dedos apenas para manter a tela cheia
+        document.addEventListener('gesturestart', function(e) {
+            e.preventDefault();
+        });
+        
+        console.log("Calculadora FullScreen 3D carregada - sem bordas");
+    })();
+</script>
+</body>
+</html>
+```
